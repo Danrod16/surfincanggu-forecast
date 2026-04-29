@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Old Man's Forecast — Surfing in Canggu</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        teal:  { DEFAULT: '#2D5347', deep: '#1F3D33', dark: '#163029', soft: '#3C6555' },
+        sand:  { DEFAULT: '#F2EAD3', warm: '#EADFC2', light: '#F8F2DF' },
+        rust:  { DEFAULT: '#E89A4F', deep: '#D88A3A', dark: '#B8702B' }
+      },
+      fontFamily: {
+        chunky:  ['"Bagel Fat One"', 'cursive'],
+        script:  ['Caveat', 'cursive'],
+        body:    ['Inter', 'system-ui', 'sans-serif']
+      }
+    }
+  }
+}
+</script>
+
+<style>
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #F2EAD3;
+    color: #1F3D33;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* grain noise */
+  .grain::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+  }
+  .star { color: #E89A4F; }
+  .star-empty { color: rgba(232,154,79,0.22); }
+  .fc-slot { transition: all 0.25s ease; }
+  .fc-slot:hover { background: rgba(232,154,79,0.10); border-color: rgba(232,154,79,0.4) !important; transform: translateY(-2px); }
+  .tide-svg path.curve { stroke: #E89A4F; stroke-width: 2.5; fill: none; }
+  .tide-svg path.fill { fill: rgba(232,154,79,0.14); stroke: none; }
+  .fc-strip::-webkit-scrollbar { height: 6px; }
+  .fc-strip::-webkit-scrollbar-thumb { background: #E89A4F; border-radius: 3px; }
+  .fc-strip::-webkit-scrollbar-track { background: rgba(45,83,71,0.1); }
+  .skeleton { background: linear-gradient(90deg, rgba(242,234,211,0.05) 0%, rgba(242,234,211,0.12) 50%, rgba(242,234,211,0.05) 100%); background-size: 200% 100%; animation: shimmer 1.6s infinite; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+</style>
+</head>
+<body class="bg-sand min-h-screen p-4 md:p-10">
+
+<div class="max-w-6xl mx-auto">
+
+  <!-- Heading -->
+  <div class="flex flex-wrap items-end justify-between gap-6 mb-8">
+    <div class="flex items-center gap-5">
+      <img src="images/logo.jpg" alt="Surfing in Canggu" class="w-24 h-24 md:w-28 md:h-28 rounded-2xl shadow-lg shadow-teal/20 object-cover" />
+      <div>
+        <div class="flex items-center gap-3 text-rust text-xs uppercase tracking-[0.3em] mb-2">
+          <span class="w-8 h-px bg-rust"></span>
+          <span>Live conditions</span>
+        </div>
+        <h1 class="font-chunky text-4xl md:text-6xl text-teal-deep leading-[0.9]">
+          Old Man's <span class="font-script text-rust normal-case">forecast</span>
+        </h1>
+        <p class="mt-2 text-teal-deep/70 max-w-md text-sm">3-day outlook for Canggu's friendliest reef-bottom break. Updated live.</p>
+      </div>
+  </div>
+
+  <!-- Forecast card -->
+  <div class="bg-teal text-sand rounded-3xl overflow-hidden shadow-2xl shadow-teal/30 relative">
+    <div class="absolute inset-0 grain pointer-events-none opacity-40"></div>
+
+    <!-- Live now strip -->
+    <div class="relative p-6 lg:p-8 border-b border-sand/10 grid lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-4 flex items-center gap-4">
+        <div class="relative">
+          <div class="w-14 h-14 rounded-full bg-rust flex items-center justify-center">
+            <svg class="w-8 h-8 text-teal-deep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 14 Q 6 10, 10 14 T 18 14 T 22 12" stroke-linecap="round"/>
+              <path d="M2 18 Q 6 14, 10 18 T 18 18 T 22 16" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-green-400 ring-2 ring-teal animate-pulse"></span>
+        </div>
+        <div>
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]" id="live-when">Live now · loading…</div>
+          <div class="font-chunky text-2xl" id="live-headline">Reading the swell…</div>
+          <div class="font-script text-rust text-xl -mt-1" id="live-sub">checking the lineup</div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+        <div class="lg:border-l border-sand/10 lg:pl-6">
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Wave height</div>
+          <div class="font-chunky text-3xl mt-1"><span id="m-height">–</span><span class="text-base text-sand/50 ml-1">m</span></div>
+          <div class="text-rust text-xs" id="m-height-ft">– ft</div>
+        </div>
+        <div class="lg:border-l border-sand/10 lg:pl-6">
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Period</div>
+          <div class="font-chunky text-3xl mt-1"><span id="m-period">–</span><span class="text-base text-sand/50 ml-1">s</span></div>
+          <div class="text-rust text-xs" id="m-period-label">groundswell</div>
+        </div>
+        <div class="lg:border-l border-sand/10 lg:pl-6">
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Wind</div>
+          <div class="font-chunky text-3xl mt-1"><span id="m-wind">–</span><span class="text-base text-sand/50 ml-1">km/h</span></div>
+          <div class="text-rust text-xs" id="m-wind-label">–</div>
+        </div>
+        <div class="lg:border-l border-sand/10 lg:pl-6">
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Water</div>
+          <div class="font-chunky text-3xl mt-1"><span id="m-water">–</span><span class="text-base text-sand/50 ml-1">°C</span></div>
+          <div class="text-rust text-xs" id="m-water-label">boardies + smile</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day tabs -->
+    <div class="px-6 lg:px-8 pt-6 flex gap-2 overflow-x-auto fc-strip" id="day-tabs"></div>
+
+    <!-- 6-slot day grid -->
+    <div id="forecast-grid" class="px-6 lg:px-8 py-6 lg:py-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+    <!-- Tide & rating bar -->
+    <div class="border-t border-sand/10 grid lg:grid-cols-3 gap-0">
+      <!-- Tide chart -->
+      <div class="p-6 lg:p-8 lg:col-span-2 lg:border-r border-sand/10 relative">
+        <div class="flex items-baseline justify-between mb-4">
+          <div>
+            <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Tide today</div>
+            <div class="font-chunky text-xl">Old Man's loves a mid-tide push</div>
+          </div>
+          <div class="text-right">
+            <div class="text-rust font-script text-lg">next high</div>
+            <div class="font-bold" id="next-high">–</div>
+          </div>
+        </div>
+        <svg class="tide-svg w-full" viewBox="0 0 600 140" preserveAspectRatio="none" id="tide-chart">
+          <line x1="0" y1="100" x2="600" y2="100" stroke="rgba(242,234,211,0.1)" stroke-dasharray="2 4"/>
+          <line x1="0" y1="60" x2="600" y2="60" stroke="rgba(242,234,211,0.1)" stroke-dasharray="2 4"/>
+          <path class="fill" id="tide-fill" d=""/>
+          <path class="curve" id="tide-curve" d=""/>
+          <line id="now-line" x1="0" y1="0" x2="0" y2="140" stroke="#E89A4F" stroke-dasharray="3 3" stroke-width="1" opacity="0.6"/>
+          <circle id="now-dot" cx="0" cy="0" r="6" fill="#E89A4F"/>
+          <text id="now-label" x="0" y="14" fill="#E89A4F" font-family="Caveat" font-size="14" text-anchor="middle" font-weight="700">now</text>
+          <text x="0" y="135" fill="rgba(242,234,211,0.5)" font-size="9" font-family="Inter">12am</text>
+          <text x="150" y="135" fill="rgba(242,234,211,0.5)" font-size="9" font-family="Inter">6am</text>
+          <text x="300" y="135" fill="rgba(242,234,211,0.5)" font-size="9" font-family="Inter">12pm</text>
+          <text x="450" y="135" fill="rgba(242,234,211,0.5)" font-size="9" font-family="Inter">6pm</text>
+          <text x="568" y="135" fill="rgba(242,234,211,0.5)" font-size="9" font-family="Inter">12am</text>
+        </svg>
+        <div class="flex justify-between flex-wrap gap-2 text-xs mt-3 text-sand/60">
+          <div><span class="font-bold text-sand">Sunrise</span> <span id="sunrise">–</span></div>
+          <div><span class="font-bold text-sand">Low</span> <span id="tide-low">–</span></div>
+          <div><span class="font-bold text-sand">High</span> <span id="tide-high">–</span></div>
+          <div><span class="font-bold text-sand">Sunset</span> <span id="sunset">–</span></div>
+        </div>
+      </div>
+
+      <!-- Recommended setup -->
+      <div class="p-6 lg:p-7 relative">
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="text-sand/50 text-[10px] uppercase tracking-[0.25em]">Recommended setup</div>
+          <div class="flex items-center gap-0.5 text-base" id="today-stars"></div>
+        </div>
+
+        <!-- Board illustration -->
+        <div class="mt-4 mx-auto w-1/2" id="board-illu"></div>
+
+        <div class="font-chunky text-xl mt-1 text-center" id="board-name">–</div>
+        <div class="font-script text-rust text-base text-center -mt-1" id="board-sub">reading conditions…</div>
+
+        <div class="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-teal-deep/40 rounded-lg px-2.5 py-1.5">
+            <div class="text-sand/40 uppercase tracking-widest text-[9px]">Level</div>
+            <div class="font-bold text-sm" id="rec-level">–</div>
+          </div>
+          <div class="bg-teal-deep/40 rounded-lg px-2.5 py-1.5">
+            <div class="text-sand/40 uppercase tracking-widest text-[9px]">Best window</div>
+            <div class="font-bold text-sm" id="rec-window">–</div>
+          </div>
+        </div>
+        <p class="text-sand/65 text-[11px] mt-2.5 leading-snug" id="rec-tip">–</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="bg-teal-deep px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sand/50">
+      <span id="updated-at">Forecast updating…</span>
+      <span>Source: <a href="https://open-meteo.com/" class="text-rust hover:underline" target="_blank" rel="noopener">open-meteo.com</a> · <a href="https://www.surf-forecast.com/breaks/Canggu" class="text-rust hover:underline" target="_blank" rel="noopener">surf-forecast.com</a></span>
+    </div>
+  </div>
+
+  <p class="text-center text-xs text-teal-deep/50 mt-4">Drop this widget into any page — single self-contained HTML. Fully responsive.</p>
+</div>
+
+<script>
+/* =========================================================
+   Old Man's Forecast — live data via Open-Meteo (no API key)
+   ========================================================= */
+const LAT = -8.6515;
+const LON = 115.1340;
+const TZ  = 'Asia/Makassar';
+
+// Marine: waves + sea surface temp
+const MARINE_URL = `https://marine-api.open-meteo.com/v1/marine?latitude=${LAT}&longitude=${LON}` +
+  `&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature,sea_level_height_msl` +
+  `&timezone=${encodeURIComponent(TZ)}&forecast_days=4`;
+
+// Weather: wind, temp, weather codes, sunrise/sunset
+const WX_URL = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
+  `&hourly=temperature_2m,weathercode,windspeed_10m,winddirection_10m` +
+  `&daily=sunrise,sunset` +
+  `&timezone=${encodeURIComponent(TZ)}&forecast_days=4`;
+
+const SLOT_HOURS = [5, 8, 11, 14, 17, 20]; // 5AM, 8AM, 11AM, 2PM, 5PM, 8PM
+const SLOT_LABELS = ['5AM','8AM','11AM','2PM','5PM','8PM'];
+
+function degToCompass(deg) {
+  if (deg == null) return '–';
+  const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return dirs[Math.round(deg / 22.5) % 16];
+}
+
+// "Cross-off" decision based on wind direction relative to coast.
+// Old Man's faces ~SW (~225°). Offshore = ~45° (NE). So:
+//   - wind from E / NE / N quadrant → offshore-ish
+//   - wind from W / SW → onshore (bad)
+//   - wind from S / SE → cross-off (Canggu's typical good wind)
+function windQuality(deg, speed) {
+  if (deg == null) return { state: 'unknown', label: '–', color: '#E89A4F' };
+  const d = ((deg % 360) + 360) % 360;
+  let state;
+  if (speed < 3) state = 'glass';
+  else if (d >= 0 && d <= 80)     state = 'offshore';
+  else if (d > 80 && d <= 170)    state = 'cross-off';
+  else if (d > 170 && d <= 260)   state = 'onshore';
+  else                            state = 'cross-on';
+  const colors = { glass:'#86E89A', offshore:'#86E89A', 'cross-off':'#E89A4F', onshore:'#D87A4F', 'cross-on':'#D87A4F', unknown:'#E89A4F' };
+  return { state, label: state, color: colors[state] };
+}
+
+// =========================================================
+// Old Man's local knowledge (Luqman's rules)
+// ---------------------------------------------------------
+// • Best in the morning with mid tide.
+// • Wind goes onshore around 10am–4pm, then cleans up again
+//   from 4pm until sunset.
+// • Slow / mid swell  (< 1.2m)        → longboard / mid-length, intermediate-friendly
+// • Mid swell         (1.2–1.8m)      → mid-length or shortboard, intermediate ok
+// • Mid–big swell     (> 1.8m)        → mid-length / shortboard, NOT for intermediates
+// =========================================================
+
+// Old Man's wind window: morning glass, midday onshore, evening clean.
+// Returns a multiplier 0..1 used by rate() and a label.
+function oldmansWindWindow(hour) {
+  if (hour >= 5 && hour < 10)   return { mult: 1.0, label: 'morning glass' };
+  if (hour >= 10 && hour < 16)  return { mult: 0.55, label: 'midday onshore' };
+  if (hour >= 16 && hour < 19)  return { mult: 0.95, label: 'evening clean' };
+  return                              { mult: 0.7,  label: 'after dark' };
+}
+
+// Tide quality for Old Man's: loves mid-tide push, dies on dead low/high.
+function tideQuality(level, dayMin, dayMax) {
+  if (dayMax === dayMin) return 1;
+  const norm = (level - dayMin) / (dayMax - dayMin); // 0 = low, 1 = high
+  // peak at ~0.5 (mid tide), drop off at extremes
+  return 1 - Math.abs(norm - 0.5) * 1.4; // 1 at mid, ~0.3 at ends
+}
+
+// Rating: stars 1–5 based on swell + wind window + tide.
+function rate(height, period, wind, windQual, hour, tideMult = 1) {
+  let score = 0;
+  // swell size sweet spot for Old Man's
+  if (height >= 0.8 && height <= 2.0) score += 2;
+  else if (height >= 0.5 && height < 0.8) score += 1.5;
+  else if (height > 2.0 && height <= 2.8) score += 1.5;
+  else if (height >= 0.3 && height < 0.5) score += 0.5;
+  // period
+  if (period >= 12) score += 1.5;
+  else if (period >= 9) score += 1;
+  else if (period >= 7) score += 0.5;
+  // wind quality (raw)
+  if (windQual === 'glass' || windQual === 'offshore') score += 1.5;
+  else if (windQual === 'cross-off') score += 0.75;
+  // wind strength penalty
+  if (wind > 25) score -= 1;
+  // Old Man's wind window (the killer factor)
+  score *= oldmansWindWindow(hour).mult;
+  // Tide push
+  score *= (0.6 + 0.4 * Math.max(0, tideMult)); // 60–100%
+  return Math.max(1, Math.min(5, Math.round(score)));
+}
+
+// Board recommendation given swell size — returns { name, sub, level, illu }
+function recommendBoard(height) {
+  if (height < 1.2) {
+    return {
+      name: 'Longboard',
+      sub: 'glide & cross-step',
+      level: 'Beginner → Intermediate',
+      tip: "Slow rolling swell — perfect for logging. Take off early, walk the board, enjoy the ride.",
+      illu: 'longboard'
+    };
+  }
+  if (height <= 1.8) {
+    return {
+      name: 'Mid-length / Fish',
+      sub: 'punchy peelers',
+      level: 'Intermediate +',
+      tip: "Waves have shape and speed — a fish or mid-length flies. Shortboard if you've got the paddle.",
+      illu: 'midlength'
+    };
+  }
+  return {
+    name: 'Shortboard',
+    sub: 'send it',
+    level: 'Advanced only',
+    tip: "Solid swell — heavy take-offs, fast walls. Not the day to be learning. Confident shortboarders only.",
+    illu: 'shortboard'
+  };
+}
+
+// Board silhouettes — vertical, brand cream so they read on the dark teal pane.
+// Shapes drawn from real board outlines: longboard (rounded pin), funboard/mid-length
+// (egg), shortboard (pulled-in pin), fish (swallowtail).
+const BOARD_FILL = '#F2EAD3';
+// Horizontal silhouettes — nose on the right, tail on the left.
+const BOARD_SVG = {
+  longboard: `<svg viewBox="0 0 220 60" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <path fill="${BOARD_FILL}" d="M216 30 C 206 22, 180 12, 140 10 C 100 8, 52 10, 24 14 C 12 16, 4 22, 2 30 C 4 38, 12 44, 24 46 C 52 50, 100 52, 140 50 C 180 48, 206 38, 216 30 Z"/>
+  </svg>`,
+  midlength: `<svg viewBox="0 0 220 60" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <path fill="${BOARD_FILL}" d="M214 30 C 204 24, 176 16, 130 14 C 88 12, 46 14, 22 18 C 12 20, 6 24, 4 30 C 6 36, 12 40, 22 42 C 46 46, 88 48, 130 46 C 176 44, 204 36, 214 30 Z"/>
+  </svg>`,
+  shortboard: `<svg viewBox="0 0 220 60" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <path fill="${BOARD_FILL}" d="M216 30 L 204 26 C 188 20, 150 14, 110 14 C 70 14, 36 18, 16 24 L 6 28 L 2 30 L 6 32 L 16 36 C 36 42, 70 46, 110 46 C 150 46, 188 40, 204 34 L 216 30 Z"/>
+  </svg>`,
+  fish: `<svg viewBox="0 0 220 60" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <path fill="${BOARD_FILL}" d="M214 30 C 202 24, 170 14, 120 12 C 80 10, 46 14, 24 16 L 14 18 L 24 24 L 14 30 L 24 36 L 14 42 L 24 44 C 46 46, 80 50, 120 48 C 170 46, 202 36, 214 30 Z"/>
+  </svg>`
+};
+
+const WMO = {
+  // Open-Meteo WMO weather codes → simplified buckets
+  0:'sun', 1:'sun', 2:'cloud', 3:'cloud',
+  45:'cloud', 48:'cloud',
+  51:'rain', 53:'rain', 55:'rain', 56:'rain', 57:'rain',
+  61:'rain', 63:'rain', 65:'rain', 66:'rain', 67:'rain',
+  71:'rain', 73:'rain', 75:'rain', 77:'rain',
+  80:'rain', 81:'rain', 82:'rain',
+  85:'rain', 86:'rain',
+  95:'storm', 96:'storm', 99:'storm'
+};
+function iconForCode(code, hour) {
+  const isNight = hour < 6 || hour >= 19;
+  const k = WMO[code] || 'cloud';
+  if (isNight && (k === 'sun' || k === 'cloud')) return 'moon';
+  return k;
+}
+
+const ICON_SVG = {
+  sun:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke-linecap="round"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13.5a4 4 0 0 0-3.5-4 5 5 0 0 0-9.5 1.5A3.5 3.5 0 0 0 6.5 18h12a3 3 0 0 0 .5-4.5z"/></svg>',
+  rain:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 13.5a4 4 0 0 0-3.5-4 5 5 0 0 0-9.5 1.5A3.5 3.5 0 0 0 6.5 16h12a3 3 0 0 0 .5-2.5z" fill="currentColor" stroke="none"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2" stroke-linecap="round"/></svg>',
+  storm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11.5a4 4 0 0 0-3.5-4 5 5 0 0 0-9.5 1.5A3.5 3.5 0 0 0 6.5 14h12a3 3 0 0 0 .5-2.5z" fill="currentColor" stroke="none"/><path d="M11 14l-2 4h3l-1 4 4-5h-3l1-3z" fill="currentColor" stroke="none"/></svg>',
+  moon:  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10z"/></svg>'
+};
+
+const STATE_COLOR = {
+  'glass':     '#86E89A',
+  'offshore':  '#86E89A',
+  'cross-off': '#E89A4F',
+  'cross-on':  '#D87A4F',
+  'onshore':   '#D87A4F',
+  'unknown':   '#E89A4F'
+};
+
+function stars(n) {
+  let s = '';
+  for (let i = 0; i < 5; i++) s += `<span class="${i < n ? 'star' : 'star-empty'}">★</span>`;
+  return s;
+}
+
+function fmtHourLabel(date) {
+  const opts = { hour: 'numeric', hour12: true, timeZone: TZ };
+  return new Intl.DateTimeFormat('en-US', opts).format(date).replace(' ', '').toUpperCase();
+}
+function fmtDayLabel(date) {
+  const opts = { weekday: 'short', day: 'numeric', timeZone: TZ };
+  return new Intl.DateTimeFormat('en-US', opts).format(date);
+}
+function fmtTime(d) {
+  const opts = { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ };
+  return new Intl.DateTimeFormat('en-US', opts).format(d);
+}
+
+// Get hour-of-day in TZ from an ISO time string returned by Open-Meteo
+function tzHour(isoString) {
+  // Open-Meteo returns local-time strings (already in TZ) like "2026-04-29T05:00"
+  const m = isoString.match(/T(\d{2}):/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+function tzDateKey(isoString) {
+  return isoString.slice(0, 10); // YYYY-MM-DD
+}
+
+// Parse Open-Meteo local time string into Date (treats as TZ local wall-clock)
+function parseLocal(s) {
+  // "2026-04-29T05:00" — append :00 if missing
+  return new Date(s + (s.length === 16 ? ':00' : ''));
+}
+
+let DATA = { days: [], todayBlurb: '' };
+
+async function fetchAll() {
+  try {
+    const [marineRes, wxRes] = await Promise.all([fetch(MARINE_URL), fetch(WX_URL)]);
+    if (!marineRes.ok || !wxRes.ok) throw new Error('Forecast fetch failed');
+    const marine = await marineRes.json();
+    const wx     = await wxRes.json();
+    buildModel(marine, wx);
+    render();
+  } catch (e) {
+    console.error(e);
+    showError();
+  }
+}
+
+function buildModel(marine, wx) {
+  // Marine and weather hourly arrays are aligned by index (both hourly, same TZ).
+  const mTimes = marine.hourly.time;
+  const wTimes = wx.hourly.time;
+
+  // Build a lookup by ISO hour string for weather (in case lengths differ)
+  const wxByTime = {};
+  wTimes.forEach((t, i) => {
+    wxByTime[t] = {
+      temp: wx.hourly.temperature_2m[i],
+      code: wx.hourly.weathercode[i],
+      windSpeed: wx.hourly.windspeed_10m[i],
+      windDir: wx.hourly.winddirection_10m[i]
+    };
+  });
+
+  // First pass: collect all sea-level points per day (for tide range)
+  const dayTideRange = {};
+  mTimes.forEach((t, i) => {
+    const dkey = tzDateKey(t);
+    const lvl = marine.hourly.sea_level_height_msl?.[i];
+    if (lvl == null) return;
+    if (!dayTideRange[dkey]) dayTideRange[dkey] = { min: lvl, max: lvl };
+    if (lvl < dayTideRange[dkey].min) dayTideRange[dkey].min = lvl;
+    if (lvl > dayTideRange[dkey].max) dayTideRange[dkey].max = lvl;
+  });
+
+  // Second pass: build slots
+  const dayMap = {};
+  mTimes.forEach((t, i) => {
+    const dkey = tzDateKey(t);
+    const hour = tzHour(t);
+    if (!SLOT_HOURS.includes(hour)) return;
+    if (!dayMap[dkey]) dayMap[dkey] = { dateKey: dkey, slots: [] };
+    const w = wxByTime[t] || {};
+    const wq = windQuality(w.windDir, w.windSpeed || 0);
+    const height = marine.hourly.swell_wave_height?.[i] ?? marine.hourly.wave_height?.[i] ?? 0;
+    const period = marine.hourly.swell_wave_period?.[i] ?? marine.hourly.wave_period?.[i] ?? 0;
+    const seaLevel = marine.hourly.sea_level_height_msl?.[i] ?? null;
+    const tr = dayTideRange[dkey];
+    const tideMult = (seaLevel != null && tr) ? tideQuality(seaLevel, tr.min, tr.max) : 1;
+    const slot = {
+      iso: t,
+      hour,
+      label: SLOT_LABELS[SLOT_HOURS.indexOf(hour)],
+      height: +height.toFixed(1),
+      period: Math.round(period),
+      airTemp: w.temp != null ? Math.round(w.temp) : null,
+      water: marine.hourly.sea_surface_temperature?.[i] != null ? Math.round(marine.hourly.sea_surface_temperature[i]) : null,
+      seaLevel,
+      tideMult,
+      wind: w.windSpeed != null ? Math.round(w.windSpeed) : 0,
+      windDirDeg: w.windDir,
+      windDirCompass: degToCompass(w.windDir),
+      windQual: wq,
+      windWindow: oldmansWindWindow(hour),
+      icon: iconForCode(w.code, hour),
+      rating: 0
+    };
+    slot.rating = rate(slot.height, slot.period, slot.wind, wq.state, hour, tideMult);
+    dayMap[dkey].slots.push(slot);
+  });
+
+  // Order days, then attach hourly tide series + sun times
+  const orderedDays = Object.values(dayMap).sort((a, b) => a.dateKey.localeCompare(b.dateKey)).slice(0, 3);
+
+  // Tide series for today (24 points)
+  const todayKey = orderedDays[0]?.dateKey;
+  const todayTide = [];
+  mTimes.forEach((t, i) => {
+    if (tzDateKey(t) !== todayKey) return;
+    const lvl = marine.hourly.sea_level_height_msl?.[i];
+    if (lvl != null) todayTide.push({ hour: tzHour(t), level: lvl, iso: t });
+  });
+
+  // Sunrise / sunset
+  const sun = { sunrise: [], sunset: [] };
+  if (wx.daily) {
+    sun.sunrise = wx.daily.sunrise || [];
+    sun.sunset  = wx.daily.sunset || [];
+  }
+
+  // Day labels (using parseLocal to render a friendly weekday)
+  orderedDays.forEach((d, idx) => {
+    const dt = parseLocal(d.dateKey + 'T12:00');
+    if (idx === 0) d.label = 'Today · ' + fmtDayLabel(dt);
+    else d.label = fmtDayLabel(dt);
+  });
+
+  DATA = {
+    days: orderedDays,
+    todayTide,
+    sunrise: sun.sunrise[0],
+    sunset:  sun.sunset[0],
+    fetchedAt: new Date()
+  };
+}
+
+function render() {
+  if (!DATA.days.length) return;
+
+  // ----- Day tabs -----
+  const tabsEl = document.getElementById('day-tabs');
+  tabsEl.innerHTML = DATA.days.map((d, i) =>
+    `<button class="fc-day-tab whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-bold transition" data-day="${i}">${d.label}</button>`
+  ).join('');
+  tabsEl.querySelectorAll('.fc-day-tab').forEach(b =>
+    b.addEventListener('click', () => setActiveDay(parseInt(b.dataset.day)))
+  );
+
+  // ----- Live now strip (use slot closest to current hour) -----
+  const now = new Date();
+  const nowHour = parseInt(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: TZ }).format(now));
+  const today = DATA.days[0];
+  const liveSlot = today.slots.reduce((best, s) =>
+    Math.abs(s.hour - nowHour) < Math.abs(best.hour - nowHour) ? s : best, today.slots[0]);
+
+  document.getElementById('live-when').textContent = `Live now · ${fmtDayLabel(now)} ${fmtHourLabel(now)}`;
+  const verdict = ratingVerdict(liveSlot.rating);
+  document.getElementById('live-headline').textContent = verdict.head;
+  document.getElementById('live-sub').textContent = verdict.sub;
+
+  document.getElementById('m-height').textContent     = liveSlot.height.toFixed(1);
+  document.getElementById('m-height-ft').textContent  = `≈ ${(liveSlot.height * 3.281).toFixed(1)} ft`;
+  document.getElementById('m-period').textContent     = liveSlot.period;
+  document.getElementById('m-period-label').textContent = liveSlot.period >= 12 ? 'long-period groundswell' :
+    liveSlot.period >= 9 ? 'mid-period groundswell' : 'short-period windswell';
+  document.getElementById('m-wind').textContent       = liveSlot.wind;
+  document.getElementById('m-wind-label').textContent = `${liveSlot.windDirCompass} · ${liveSlot.windQual.label}`;
+  document.getElementById('m-water').textContent      = liveSlot.water ?? '–';
+  document.getElementById('m-water-label').textContent = liveSlot.water != null && liveSlot.water >= 27 ? 'boardies + smile' : 'spring suit weather';
+
+  // ----- Tide chart -----
+  drawTide();
+
+  // ----- Recommended setup pane -----
+  const dayBest = today.slots.reduce((b, s) => s.rating > b.rating ? s : b, today.slots[0]);
+  // Stars reflect the LIVE conditions, not the day's best slot
+  document.getElementById('today-stars').innerHTML = stars(liveSlot.rating);
+
+  // Recommend based on the live (current) swell size, not the best-of-day
+  const board = recommendBoard(liveSlot.height);
+  document.getElementById('board-illu').innerHTML = BOARD_SVG[board.illu];
+  document.getElementById('board-name').textContent = board.name;
+  document.getElementById('board-sub').textContent = board.sub;
+  document.getElementById('rec-level').textContent = board.level;
+  document.getElementById('rec-window').textContent = `${dayBest.label} · ${dayBest.windWindow.label}`;
+  document.getElementById('rec-tip').textContent = board.tip;
+
+  // ----- Footer -----
+  document.getElementById('updated-at').textContent = `Updated ${fmtTime(DATA.fetchedAt)} · live data, refreshes hourly`;
+
+  // initial day
+  setActiveDay(0);
+}
+
+function ratingVerdict(r) {
+  if (r >= 5) return { head: 'Firing',   sub: 'lining up nicely, get out there' };
+  if (r >= 4) return { head: 'Fun',      sub: 'plenty of waves to choose from' };
+  if (r >= 3) return { head: 'Workable', sub: 'rideable if you pick your moments' };
+  if (r >= 2) return { head: 'Small',    sub: 'longboard kind of day' };
+  return                 { head: 'Flat',     sub: 'maybe a coffee instead' };
+}
+
+function setActiveDay(day) {
+  document.querySelectorAll('.fc-day-tab').forEach(t => {
+    const d = parseInt(t.dataset.day);
+    if (d === day) {
+      t.classList.add('bg-rust', 'text-teal-deep');
+      t.classList.remove('text-sand/60');
+    } else {
+      t.classList.remove('bg-rust', 'text-teal-deep');
+      t.classList.add('text-sand/60');
+    }
+  });
+  renderDay(day);
+}
+
+function renderDay(day) {
+  const grid = document.getElementById('forecast-grid');
+  const slots = DATA.days[day].slots;
+  grid.innerHTML = slots.map(slot => `
+    <div class="fc-slot rounded-2xl bg-teal-deep/40 border border-sand/5 p-4 flex flex-col items-center text-center cursor-pointer">
+      <div class="text-sand/50 text-[10px] uppercase tracking-widest">${slot.label}</div>
+      <div class="text-rust w-9 h-9 mt-2 mb-1">${ICON_SVG[slot.icon] || ICON_SVG.cloud}</div>
+      <div class="flex gap-0.5 text-sm leading-none mt-1">${stars(slot.rating)}</div>
+      <div class="font-chunky text-2xl mt-3">${slot.height.toFixed(1)}<span class="text-xs text-sand/50 ml-0.5">m</span></div>
+      <div class="text-xs text-sand/60 mt-0.5">${slot.period}s period</div>
+      <div class="mt-3 w-full pt-3 border-t border-sand/10 grid grid-cols-2 gap-2 text-[11px]">
+        <div>
+          <div class="text-sand/40 uppercase tracking-widest text-[9px]">Wind</div>
+          <div class="font-bold">${slot.wind}<span class="text-sand/50 font-normal text-[10px]"> km/h</span></div>
+          <div class="text-sand/50 text-[10px] mt-0.5">${slot.windDirCompass}</div>
+        </div>
+        <div>
+          <div class="text-sand/40 uppercase tracking-widest text-[9px]">Air</div>
+          <div class="font-bold">${slot.airTemp ?? '–'}°C</div>
+        </div>
+      </div>
+      <div class="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest" style="color:${STATE_COLOR[slot.windQual.state] || '#E89A4F'}">
+        <span class="w-1.5 h-1.5 rounded-full" style="background:${STATE_COLOR[slot.windQual.state] || '#E89A4F'}"></span>
+        ${slot.windQual.label}
+      </div>
+    </div>
+  `).join('');
+}
+
+function drawTide() {
+  const tide = DATA.todayTide;
+  if (!tide.length) return;
+
+  // Normalize sea_level_height_msl to a 0–1 range for plotting in the 140-px-high SVG.
+  const lvls = tide.map(p => p.level);
+  const min = Math.min(...lvls), max = Math.max(...lvls);
+  const range = (max - min) || 1;
+  const W = 600, H = 140;
+  const Y_TOP = 30, Y_BOT = 110;
+
+  const points = tide.map(p => {
+    const x = (p.hour / 24) * W;
+    const y = Y_BOT - ((p.level - min) / range) * (Y_BOT - Y_TOP);
+    return { x, y, hour: p.hour, level: p.level };
+  });
+
+  // Build smooth path (cardinal-ish via quadratic to midpoints)
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const p0 = points[i-1], p1 = points[i];
+    const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+    d += ` Q ${p0.x} ${p0.y}, ${mx} ${my}`;
+  }
+  d += ` T ${points[points.length-1].x} ${points[points.length-1].y}`;
+  document.getElementById('tide-curve').setAttribute('d', d);
+  document.getElementById('tide-fill').setAttribute('d', d + ` L ${W} ${H} L 0 ${H} Z`);
+
+  // Now marker
+  const now = new Date();
+  const nowHour = parseFloat(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: false, timeZone: TZ }).format(now).replace(':', '.')) || 0;
+  // The above gives like "5.30" which we use roughly — convert to fractional hour
+  const tzNow = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).formatToParts(now);
+  let h = 0, m = 0;
+  tzNow.forEach(p => { if (p.type === 'hour') h = parseInt(p.value); if (p.type === 'minute') m = parseInt(p.value); });
+  const fractionalHour = h + m/60;
+  const nowX = (fractionalHour / 24) * W;
+  // Find y at that x by linear-interp between nearest points
+  let nowY = Y_BOT;
+  for (let i = 0; i < points.length - 1; i++) {
+    if (nowX >= points[i].x && nowX <= points[i+1].x) {
+      const t = (nowX - points[i].x) / (points[i+1].x - points[i].x);
+      nowY = points[i].y + t * (points[i+1].y - points[i].y);
+      break;
+    }
+  }
+  document.getElementById('now-line').setAttribute('x1', nowX);
+  document.getElementById('now-line').setAttribute('x2', nowX);
+  document.getElementById('now-dot').setAttribute('cx', nowX);
+  document.getElementById('now-dot').setAttribute('cy', nowY);
+  document.getElementById('now-label').setAttribute('x', nowX);
+
+  // Find next high & low (after now)
+  const future = points.filter(p => p.x >= nowX);
+  let nextHigh = null, nextLow = null;
+  for (let i = 1; i < future.length - 1; i++) {
+    const a = future[i-1], b = future[i], c = future[i+1];
+    if (b.level > a.level && b.level > c.level && !nextHigh) nextHigh = b;
+    if (b.level < a.level && b.level < c.level && !nextLow) nextLow = b;
+  }
+  // fallback: pick the global max/min in the day if no extremum after now
+  const maxP = points.reduce((b, p) => p.level > b.level ? p : b, points[0]);
+  const minP = points.reduce((b, p) => p.level < b.level ? p : b, points[0]);
+
+  const high = nextHigh || maxP;
+  const low  = nextLow  || minP;
+
+  // Display values (sea_level_height_msl is in meters relative to mean sea level — show range-normalized in friendlier form)
+  // We'll display the raw value plus the relative high/low time
+  const fmtH = (p) => `${p.hour.toString().padStart(2,'0')}:00 · ${p.level.toFixed(2)}m`;
+  document.getElementById('next-high').textContent = `${(new Date(0,0,0,high.hour,0)).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true})} · ${high.level.toFixed(2)}m`;
+  document.getElementById('tide-high').textContent = fmtH(high);
+  document.getElementById('tide-low').textContent  = fmtH(low);
+
+  // Sunrise/sunset
+  if (DATA.sunrise) document.getElementById('sunrise').textContent = fmtTime(parseLocal(DATA.sunrise));
+  if (DATA.sunset)  document.getElementById('sunset').textContent  = fmtTime(parseLocal(DATA.sunset));
+}
+
+function showError() {
+  document.getElementById('live-headline').textContent = 'Forecast offline';
+  document.getElementById('live-sub').textContent = 'try again in a moment';
+  document.getElementById('updated-at').textContent = 'Could not reach forecast service';
+}
+
+fetchAll();
+// Refresh every 15 minutes
+setInterval(fetchAll, 15 * 60 * 1000);
+</script>
+
+</body>
+</html>
